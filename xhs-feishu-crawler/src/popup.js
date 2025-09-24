@@ -119,14 +119,22 @@ class PopupManager {
     }
 
     try {
+      // 获取所有数据
       const response = await chrome.runtime.sendMessage({
-        action: 'exportToExcel'
+        action: 'getAllData'
       });
 
       if (response && response.success) {
-        this.showMessage(`数据导出成功 (${format.toUpperCase()} 格式)`, 'success');
+        // 保存数据到 chrome.storage
+        await chrome.storage.local.set({ 'exportData': response.data });
+
+        // 打开简化的导出页面
+        const exportUrl = chrome.runtime.getURL('src/export-simple.html');
+        chrome.tabs.create({ url: exportUrl });
+
+        this.showMessage('正在打开导出页面...', 'success');
       } else {
-        this.showMessage('导出失败，请重试', 'error');
+        this.showMessage('获取数据失败，请重试', 'error');
       }
     } catch (error) {
       this.showMessage('导出失败: ' + error.message, 'error');

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>数据导出 - 小红书数据抓取</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .export-button {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .export-button:hover {
+            background-color: #45a049;
+        }
+        .export-button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .format-selector {
+            margin-bottom: 20px;
+        }
+        .format-selector label {
+            margin-right: 20px;
+        }
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        .success {
+            color: #4CAF50;
+        }
+        .error {
+            color: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>数据导出工具</h1>
+        <div class="info" id="infoText">准备导出数据...</div>
+
+        <div class="format-selector">
+            <label>
+                <input type="radio" name="format" value="csv" checked> CSV (.csv)
+            </label>
+            <label>
+                <input type="radio" name="format" value="json"> JSON (.json)
+            </label>
+        </div>
+
+        <button class="export-button" id="exportBtn" onclick="exportData()">
+            开始导出
+        </button>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script>
+        let exportData = [];
+
+        // 页面加载时获取数据
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // 从 chrome.storage 获取数据
+                const result = await chrome.storage.local.get('exportData');
+                exportData = result.exportData || [];
+
+                if (exportData.length > 0) {
+                    document.getElementById('infoText').textContent =
+                        `准备导出 ${exportData.length} 条数据`;
+                } else {
+                    document.getElementById('infoText').textContent = '没有找到要导出的数据';
+                    document.getElementById('exportBtn').disabled = true;
+                }
+            } catch (error) {
+                console.error('获取数据失败:', error);
+                document.getElementById('infoText').textContent = '获取数据失败，请重试';
+            }
+        });
+
+        // 导出数据函数
+        function exportData() {
+            if (!exportData || exportData.length === 0) {
+                document.getElementById('status').innerHTML =
+                    '<span class="error">没有数据可以导出</span>';
+                return;
+            }
+
+            const format = document.querySelector('input[name="format"]:checked').value;
+            const status = document.getElementById('status');
+            const exportBtn = document.getElementById('exportBtn');
+
+            exportBtn.disabled = true;
+            status.innerHTML = '正在导出...';
+
+            try {
+                let filename, content, type;
+
+                switch (format) {
+                    case 'csv':
+                        content = convertToCSV(exportData);
+                        downloadFile(content, 'text/csv;charset=utf-8;',
+                            `小红书数据_${new Date().toISOString().split('T')[0]}.csv`);
+                        status.innerHTML = '<span class="success">CSV 文件已下载</span>';
+                        break;
+
+                    case 'json':
+                        content = JSON.stringify(exportData, null, 2);
+                        downloadFile(content, 'application/json;charset=utf-8;',
+                            `小红书数据_${new Date().toISOString().split('T')[0]}.json`);
+                        status.innerHTML = '<span class="success">JSON 文件已下载</span>';
+                        break;
+                }
+
+                // 通知导出完成
+                setTimeout(() => {
+                    window.close();
+                }, 2000);
+
+            } catch (error) {
+                status.innerHTML = `<span class="error">导出失败: ${error.message}</span>`;
+                exportBtn.disabled = false;
+            }
+        }
+
+        // 转换为 CSV
+        function convertToCSV(data) {
+            const headers = [
+                '标题', '内容', '作者', '点赞数', '收藏数', '评论数',
+                '图片链接', '视频链接', '来源链接', '发布时间', '标签', '位置', '抓取时间'
+            ];
+
+            const csvContent = [
+                headers.join(','),
+                ...data.map(item => [
+                    `"${(item.title || '').replace(/"/g, '""')}"`,
+                    `"${(item.content || '').replace(/"/g, '""')}"`,
+                    `"${item.author || ''}"`,
+                    item.likes || 0,
+                    item.favorites || 0,
+                    item.comments || 0,
+                    `"${item.images ? item.images.join('\\n') : ''}"`,
+                    `"${item.video || ''}"`,
+                    `"${item.url || ''}"`,
+                    `"${item.publishTime || ''}"`,
+                    `"${item.tags ? item.tags.join(', ') : ''}"`,
+                    `"${item.location || ''}"`,
+                    `"${item.timestamp || new Date().toISOString()}"`
+                ].join(','))
+            ].join('\n');
+
+            return '\ufeff' + csvContent; // 添加 BOM 以支持中文
+        }
+
+        // 下载文件
+        function downloadFile(content, type, filename) {
+            const blob = new Blob([content], { type: type });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

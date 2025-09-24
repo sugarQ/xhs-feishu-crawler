@@ -857,8 +857,8 @@ class DataViewer {
       // 保存数据到 chrome.storage
       await chrome.storage.local.set({ 'exportData': this.data });
 
-      // 打开导出页面
-      const exportUrl = chrome.runtime.getURL('src/export.html');
+      // 打开简化的导出页面
+      const exportUrl = chrome.runtime.getURL('src/export-simple.html');
       window.open(exportUrl, '_blank');
 
     } catch (error) {
