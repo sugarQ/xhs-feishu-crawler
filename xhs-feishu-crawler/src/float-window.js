@@ -119,7 +119,7 @@ class FloatWindowManager {
 
             // 恢复窗口大小
             const floatWindow = document.getElementById('floatWindow');
-            floatWindow.style.width = '350px';
+            floatWindow.style.width = '380px';
         }
     }
 

@@ -51,7 +51,10 @@ class XHSDataCrawler {
     // 控制按钮
     const startBtn = document.getElementById('startBtn');
     if (startBtn) {
-      startBtn.addEventListener('click', () => this.startCrawling());
+      startBtn.addEventListener('click', () => {
+        const targetCount = parseInt(document.getElementById('targetCountInput').value) || 20;
+        this.startCrawling(targetCount);
+      });
       console.log('开始抓取按钮事件已绑定');
     }
 
@@ -103,6 +106,9 @@ class XHSDataCrawler {
       document.getElementById('stopBtn').style.display = 'block';
       document.getElementById('progressItem').style.display = 'block';
       // 更新数量显示
+      document.getElementById('targetCount').textContent = targetCount;
+      document.getElementById('dataCount').textContent = this.currentCount;
+      // 同时更新iframe通信
       this.updateDataCount();
     }
 
@@ -696,7 +702,7 @@ class XHSDataCrawler {
           </div>
           <div class="xhs-status-item">
             <span class="xhs-status-label">已抓取:</span>
-            <span class="xhs-status-value" id="dataCount">0</span>
+            <span class="xhs-status-value"><span id="dataCount">0</span> / <span id="targetCount">20</span></span>
           </div>
           <div class="xhs-status-item">
             <span class="xhs-status-label">运行时间:</span>
@@ -705,6 +711,14 @@ class XHSDataCrawler {
           <div class="xhs-status-item" id="progressItem" style="display: none;">
             <span class="xhs-status-label">进度:</span>
             <span class="xhs-status-value" id="crawlProgress">0 条笔记</span>
+          </div>
+        </div>
+
+        <div class="xhs-settings-section">
+          <div class="xhs-setting-item">
+            <label class="xhs-setting-label" for="targetCountInput">目标数量:</label>
+            <input type="number" id="targetCountInput" class="xhs-setting-input" value="20" min="1" max="1000">
+            <span class="xhs-setting-unit">条</span>
           </div>
         </div>
 

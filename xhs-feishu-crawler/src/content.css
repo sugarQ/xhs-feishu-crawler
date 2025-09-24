@@ -156,6 +156,53 @@
   font-variant-numeric: tabular-nums !important;
 }
 
+/* 设置区域 */
+.xhs-settings-section {
+  margin-bottom: 20px !important;
+  padding: 16px !important;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 39, 65, 0.1) !important;
+}
+
+.xhs-setting-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.xhs-setting-label {
+  font-size: 14px !important;
+  color: #666 !important;
+  font-weight: 500 !important;
+  min-width: 70px !important;
+}
+
+.xhs-setting-input {
+  flex: 1 !important;
+  padding: 8px 12px !important;
+  border: 2px solid #e9ecef !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  width: 80px !important;
+  text-align: center !important;
+  background: white !important;
+  transition: all 0.2s ease !important;
+}
+
+.xhs-setting-input:focus {
+  outline: none !important;
+  border-color: #ff2741 !important;
+  box-shadow: 0 0 0 3px rgba(255, 39, 65, 0.1) !important;
+}
+
+.xhs-setting-unit {
+  font-size: 13px !important;
+  color: #999 !important;
+  font-weight: 500 !important;
+}
+
 /* 按钮区域 */
 .xhs-control-section {
   display: flex !important;
