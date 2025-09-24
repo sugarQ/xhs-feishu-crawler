@@ -5,6 +5,8 @@ class XHSDataCrawler {
     this.lastCrawlTime = 0;
     this.emptyCrawlCount = 0;
     this.processedUrls = new Set();
+    this.targetCount = 20; // 目标抓取数量
+    this.currentCount = 0; // 当前已抓取数量
 
     // 新架构属性
     this.noteStatusMap = new Map(); // 存储笔记ID和状态 {id: string, status: 'pending|processed', element: Element, url: string, basicData: object}
@@ -74,7 +76,7 @@ class XHSDataCrawler {
   }
 
   // 开始抓取
-  startCrawling() {
+  startCrawling(targetCount = 20) {
     if (this.isCrawling) {
       return;
     }
@@ -84,6 +86,8 @@ class XHSDataCrawler {
 
     this.isCrawling = true;
     this.emptyCrawlCount = 0;
+    this.targetCount = targetCount; // 设置目标数量
+    this.currentCount = this.crawledData.length; // 初始化当前数量
     this.crawlMode = 'detail'; // 默认使用详细抓取模式
     this.startTime = Date.now();
 
@@ -98,9 +102,11 @@ class XHSDataCrawler {
       document.getElementById('startBtn').style.display = 'none';
       document.getElementById('stopBtn').style.display = 'block';
       document.getElementById('progressItem').style.display = 'block';
+      // 更新数量显示
+      this.updateDataCount();
     }
 
-    this.addLog('开始抓取数据...', 'info');
+    this.addLog(`开始抓取数据，目标: ${targetCount} 条...`, 'info');
 
     // 先收集当前页面的所有笔记
     this.collectPageNotes();
@@ -563,6 +569,7 @@ class XHSDataCrawler {
 
   // 更新悬浮窗
   updateFloatWindow(totalCount, newCount, newData) {
+    this.currentCount = totalCount;
     if (document.getElementById('dataCount')) {
       document.getElementById('dataCount').textContent = totalCount;
     }
@@ -590,6 +597,25 @@ class XHSDataCrawler {
       const minutes = Math.floor(elapsed / 60);
       const seconds = elapsed % 60;
       document.getElementById('runTime').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    // 检查是否达到目标数量
+    if (this.currentCount >= this.targetCount && this.isCrawling) {
+      this.addLog(`已达到目标数量 ${this.targetCount} 条，自动停止抓取`, 'success');
+      this.stopCrawling();
+    }
+  }
+
+  // 更新数据计数（兼容悬浮窗iframe）
+  updateDataCount() {
+    if (window.location !== window.parent.location) {
+      // 在iframe中，通过postMessage更新父窗口
+      window.parent.postMessage({
+        type: 'FROM_CONTENT_SCRIPT',
+        action: 'updateDataCount',
+        count: this.currentCount,
+        targetCount: this.targetCount
+      }, '*');
     }
   }
 
@@ -1167,18 +1193,43 @@ class XHSDataCrawler {
 }
 
 // 初始化抓取器
+let crawler;
 try {
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      new XHSDataCrawler();
+      crawler = new XHSDataCrawler();
     });
   } else {
-    new XHSDataCrawler();
+    crawler = new XHSDataCrawler();
   }
 } catch (error) {
   console.error('抓取器初始化失败:', error);
 }
+
+// 监听来自悬浮窗的消息
+window.addEventListener('message', (event) => {
+  // 验证消息来源
+  if (event.data.type === 'FROM_FLOAT_WINDOW') {
+    switch (event.data.action) {
+      case 'startCrawl':
+        if (crawler) {
+          crawler.startCrawling(event.data.targetCount || 20);
+        }
+        break;
+      case 'stopCrawl':
+        if (crawler) {
+          crawler.stopCrawling();
+        }
+        break;
+      case 'syncToFeishu':
+        if (crawler) {
+          crawler.syncToFeishu();
+        }
+        break;
+    }
+  }
+});
 
 
 

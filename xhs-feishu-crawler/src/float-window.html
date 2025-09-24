@@ -24,7 +24,9 @@
                 </div>
                 <div class="status-item">
                     <span class="status-label">已抓取:</span>
-                    <span class="status-value" id="dataCount">0</span>
+                    <span class="status-value">
+                        <span id="dataCount">0</span> / <span id="targetCount">20</span>
+                    </span>
                 </div>
                 <div class="status-item">
                     <span class="status-label">运行时间:</span>
@@ -32,11 +34,19 @@
                 </div>
             </div>
 
+            <!-- 抓取设置 -->
+            <div class="settings-section">
+                <div class="setting-item">
+                    <label class="setting-label" for="targetCountInput">目标数量:</label>
+                    <input type="number" id="targetCountInput" class="setting-input" value="20" min="1" max="1000">
+                    <span class="setting-unit">条</span>
+                </div>
+            </div>
+
             <!-- 控制按钮 -->
             <div class="control-section">
                 <button class="action-btn" id="startBtn">开始抓取</button>
                 <button class="action-btn" id="stopBtn" style="display: none;">停止抓取</button>
-                <button class="action-btn" id="syncBtn">同步到飞书</button>
             </div>
 
             <!-- 实时日志 -->

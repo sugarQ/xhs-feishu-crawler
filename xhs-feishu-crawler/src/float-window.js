@@ -35,13 +35,23 @@ class FloatWindowManager {
         document.getElementById('closeWindow').addEventListener('click', this.closeWindow.bind(this));
         document.getElementById('startBtn').addEventListener('click', this.startCrawling.bind(this));
         document.getElementById('stopBtn').addEventListener('click', this.stopCrawling.bind(this));
-        document.getElementById('syncBtn').addEventListener('click', this.syncToFeishu.bind(this));
 
         // 最小化状态点击恢复
         document.getElementById('minimizedContent').addEventListener('click', this.toggleMinimize.bind(this));
 
         // 监听来自content script的消息
         window.addEventListener('message', this.handleMessage.bind(this));
+
+        // 监听来自父窗口的消息（content script发送的）
+        window.addEventListener('message', (event) => {
+            if (event.data.type === 'FROM_CONTENT_SCRIPT') {
+                if (event.data.action === 'updateDataCount') {
+                    // 更新数据计数
+                    document.getElementById('dataCount').textContent = event.data.count;
+                    document.getElementById('targetCount').textContent = event.data.targetCount;
+                }
+            }
+        });
     }
 
     dragStart(e) {
@@ -120,12 +130,20 @@ class FloatWindowManager {
     }
 
     startCrawling() {
-        this.addLog('开始抓取数据...', 'info');
+        const targetCount = parseInt(document.getElementById('targetCountInput').value) || 20;
+
+        // 更新目标数量显示
+        document.getElementById('targetCount').textContent = targetCount;
+
+        this.addLog(`开始抓取数据，目标: ${targetCount} 条`, 'info');
 
         // 更新UI
         document.getElementById('crawlStatus').textContent = '抓取中';
         document.getElementById('startBtn').style.display = 'none';
         document.getElementById('stopBtn').style.display = 'block';
+
+        // 禁用目标数量输入
+        document.getElementById('targetCountInput').disabled = true;
 
         // 开始计时
         this.startTime = Date.now();
@@ -134,7 +152,8 @@ class FloatWindowManager {
         // 发送消息给content script
         window.postMessage({
             type: 'FROM_FLOAT_WINDOW',
-            action: 'startCrawl'
+            action: 'startCrawl',
+            targetCount: targetCount
         }, '*');
     }
 
@@ -146,6 +165,9 @@ class FloatWindowManager {
         document.getElementById('startBtn').style.display = 'block';
         document.getElementById('stopBtn').style.display = 'none';
 
+        // 启用目标数量输入
+        document.getElementById('targetCountInput').disabled = false;
+
         // 停止计时
         this.stopTimer();
 
@@ -156,16 +178,7 @@ class FloatWindowManager {
         }, '*');
     }
 
-    syncToFeishu() {
-        this.addLog('正在同步数据到飞书...', 'info');
-
-        // 发送消息给content script
-        window.postMessage({
-            type: 'FROM_FLOAT_WINDOW',
-            action: 'syncToFeishu'
-        }, '*');
-    }
-
+    
     startTimer() {
         this.timerInterval = setInterval(() => {
             const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
