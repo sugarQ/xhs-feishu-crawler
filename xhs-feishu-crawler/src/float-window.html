@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>小红书抓取悬浮窗</title>
+    <link rel="stylesheet" href="float-window.css">
+</head>
+<body>
+    <div class="float-window" id="floatWindow">
+        <div class="window-header">
+            <div class="window-title">📝 小红书数据抓取</div>
+            <div class="window-controls">
+                <button class="control-btn" id="toggleSize">−</button>
+                <button class="control-btn" id="closeWindow">✕</button>
+            </div>
+        </div>
+
+        <div class="window-content" id="windowContent">
+            <!-- 状态信息 -->
+            <div class="status-section">
+                <div class="status-item">
+                    <span class="status-label">抓取状态:</span>
+                    <span class="status-value" id="crawlStatus">未开始</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">已抓取:</span>
+                    <span class="status-value" id="dataCount">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">运行时间:</span>
+                    <span class="status-value" id="runTime">00:00</span>
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="control-section">
+                <button class="action-btn" id="startBtn">开始抓取</button>
+                <button class="action-btn" id="stopBtn" style="display: none;">停止抓取</button>
+                <button class="action-btn" id="syncBtn">同步到飞书</button>
+            </div>
+
+            <!-- 实时日志 -->
+            <div class="log-section">
+                <div class="log-header">📊 抓取日志</div>
+                <div class="log-content" id="logContent">
+                    <div class="log-item info">悬浮窗已就绪，点击开始抓取</div>
+                </div>
+            </div>
+
+            <!-- 最新数据预览 -->
+            <div class="preview-section">
+                <div class="preview-header">📋 最新数据预览</div>
+                <div class="preview-content" id="previewContent">
+                    <div class="no-data">暂无数据</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最小化状态 -->
+        <div class="minimized-content" id="minimizedContent" style="display: none;">
+            <div class="minimized-info">
+                <span id="minimizedCount">0</span> 条数据
+            </div>
+        </div>
+    </div>
+
+    <script src="float-window.js"></script>
+</body>
+</html>

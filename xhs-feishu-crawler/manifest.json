@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "小红书数据抓取到飞书",
+  "version": "1.0.0",
+  "description": "从小红书抓取数据并同步到飞书多维表格的Chrome插件",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "background",
+    "contextMenus",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.xiaohongshu.com/*",
+    "*://*.feishu.cn/*",
+    "*://*.larksuite.com/*",
+    "*://*.ttcdn.cn/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["*://*.xiaohongshu.com/*"],
+      "js": ["src/content.js"],
+      "css": ["src/content.css"]
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "小红书数据抓取",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "options_page": "src/options.html",
+  "web_accessible_resources": [
+    {
+      "resources": ["src/data-viewer.html", "src/data-viewer.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

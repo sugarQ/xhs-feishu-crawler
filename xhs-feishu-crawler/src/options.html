@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>设置 - 小红书数据抓取</title>
+    <style>
+        body {
+            width: 700px;
+            min-height: 700px;
+            margin: 0;
+            padding: 30px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: #ff2741;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #ff2741;
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-help {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-input {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        .checkbox-label {
+            font-size: 14px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #ff2741;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #e61e3a;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-success {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #389e0d;
+        }
+
+        .btn-info {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #096dd9;
+        }
+
+        .status-message {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .status-success {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #52c41a;
+        }
+
+        .status-error {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            color: #ff4d4f;
+        }
+
+        .status-info {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            color: #1890ff;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 30px 0;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .footer-text {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .footer-link {
+            color: #ff2741;
+            text-decoration: none;
+        }
+
+        .footer-link:hover {
+            text-decoration: underline;
+        }
+
+        .data-management {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .data-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #ff2741;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .help-section {
+            background: #fff7e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .help-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .help-content {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .help-steps {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .help-steps li {
+            margin-bottom: 5px;
+        }
+
+        .field-guide {
+            background: #f0f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .field-guide-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .field-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .field-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #ff2741;
+        }
+
+        .field-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .field-type {
+            font-size: 12px;
+            color: #666;
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-bottom: 5px;
+        }
+
+        .field-description {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .field-required {
+            color: #ff4d4f;
+            font-weight: 600;
+        }
+
+        .wizard-section {
+            background: #f6ffed;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px dashed #52c41a;
+        }
+
+        .wizard-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .wizard-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .wizard-step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            margin: 0 5px;
+            border-radius: 6px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .wizard-step.active {
+            border-color: #52c41a;
+            background: #f6ffed;
+        }
+
+        .wizard-step-number {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background: #e0e0e0;
+            color: white;
+            border-radius: 50%;
+            line-height: 24px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .wizard-step.active .wizard-step-number {
+            background: #52c41a;
+        }
+
+        .wizard-step-text {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .config-preview {
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .preview-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .preview-content {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .tips-section {
+            background: #fff2e8;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .tips-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tips-list {
+            font-size: 12px;
+            color: #666;
+            padding-left: 20px;
+        }
+
+        .tips-list li {
+            margin-bottom: 3px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>设置</h1>
+        </div>
+
+        <div id="statusMessage" class="status-message hidden"></div>
+
+        <!-- 快速配置向导 -->
+        <div class="wizard-section">
+            <div class="wizard-title">
+                🚀 快速配置向导
+            </div>
+            <div class="wizard-steps">
+                <div class="wizard-step active">
+                    <div class="wizard-step-number">1</div>
+                    <div class="wizard-step-text">创建飞书表格</div>
+                </div>
+                <div class="wizard-step">
+                    <div class="wizard-step-number">2</div>
+                    <div class="wizard-step-text">配置插件</div>
+                </div>
+                <div class="wizard-step">
+                    <div class="wizard-step-number">3</div>
+                    <div class="wizard-step-text">开始抓取</div>
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <button class="btn btn-primary" id="showFieldGuideBtn">查看字段配置指南</button>
+                <button class="btn btn-info" id="showWizardBtn">详细配置向导</button>
+            </div>
+        </div>
+
+        <!-- 飞书配置 -->
+        <div class="section">
+            <div class="section-title">飞书表格配置</div>
+
+            <div class="form-group">
+                <label class="form-label" for="feishuTableUrl">飞书多维表格链接</label>
+                <input type="url" id="feishuTableUrl" class="form-input" placeholder="请输入飞书多维表格的分享链接">
+                <div class="form-help">在飞书中创建表格后，点击"分享"获取链接</div>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="autoSync" class="checkbox-input">
+                <label for="autoSync" class="checkbox-label">自动同步抓取的数据到飞书</label>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button class="btn btn-primary" id="saveConfigBtn">保存配置</button>
+                <button class="btn btn-secondary" id="testConnectionBtn">测试连接</button>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 字段配置指南 -->
+        <div class="section">
+            <div class="section-title">字段配置指南</div>
+
+            <div class="field-guide">
+                <div class="field-guide-title">📋 建议的字段配置</div>
+                <div class="field-list" id="fieldList">
+                    <!-- 字段列表将通过JS动态生成 -->
+                </div>
+                <div class="tips-section">
+                    <div class="tips-title">💡 配置提示</div>
+                    <ul class="tips-list">
+                        <li>确保表格设置为"公开可编辑"以便插件写入数据</li>
+                        <li>建议将"标题"和"内容"字段设置为必填</li>
+                        <li>图片链接字段会存储多张图片的URL，用逗号分隔</li>
+                        <li>可以随时添加或删除字段来满足您的需求</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 数据管理 -->
+        <div class="section">
+            <div class="section-title">数据管理</div>
+
+            <div class="data-management">
+                <div class="data-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalDataCount">0</div>
+                        <div class="stat-label">总数据量</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="syncedDataCount">0</div>
+                        <div class="stat-label">已同步</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="pendingDataCount">0</div>
+                        <div class="stat-label">待同步</div>
+                    </div>
+                </div>
+
+                <div>
+                    <button class="btn btn-secondary" id="clearDataBtn">清空本地数据</button>
+                    <button class="btn btn-success" id="exportDataBtn">导出数据</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 使用帮助 -->
+        <div class="section">
+            <div class="section-title">使用帮助</div>
+
+            <div class="help-section">
+                <div class="help-title">如何配置飞书表格？</div>
+                <div class="help-content">
+                    <ol class="help-steps">
+                        <li>在飞书中创建新的多维表格</li>
+                        <li>添加建议的字段（见上方字段配置指南）</li>
+                        <li>点击表格右上角的"分享"按钮</li>
+                        <li>设置为"互联网上的任何人可编辑"</li>
+                        <li>复制分享链接并粘贴到上方配置框中</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="help-section">
+                <div class="help-title">如何使用插件？</div>
+                <div class="help-content">
+                    <ol class="help-steps">
+                        <li>在小红书页面点击插件图标</li>
+                        <li>点击"开始抓取"按钮</li>
+                        <li>浏览小红书内容，插件会自动抓取数据</li>
+                        <li>点击"同步到飞书"将数据保存到多维表格</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="footer-text">
+                小红书数据抓取插件 v1.0.0 |
+                <a href="#" class="footer-link">使用说明</a> |
+                <a href="#" class="footer-link">问题反馈</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 字段指南模态框 -->
+    <div class="modal" id="fieldGuideModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">详细字段配置指南</div>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div id="fieldGuideContent">
+                <!-- 详细指南内容将通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="options.js"></script>
+</body>
+</html>
