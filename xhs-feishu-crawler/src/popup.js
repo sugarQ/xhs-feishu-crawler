@@ -128,8 +128,8 @@ class PopupManager {
         // 保存数据到 chrome.storage
         await chrome.storage.local.set({ 'exportData': response.data });
 
-        // 打开简化的导出页面
-        const exportUrl = chrome.runtime.getURL('src/export-simple.html');
+        // 打开高级导出页面
+        const exportUrl = chrome.runtime.getURL('src/export-advanced.html');
         chrome.tabs.create({ url: exportUrl });
 
         this.showMessage('正在打开导出页面...', 'success');
