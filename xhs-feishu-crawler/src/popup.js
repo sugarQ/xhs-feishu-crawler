@@ -2,6 +2,7 @@ class PopupManager {
   constructor() {
     this.isCrawling = false;
     this.currentTab = null;
+    this.dataCount = 0;
     this.init();
   }
 
@@ -9,7 +10,7 @@ class PopupManager {
     await this.getCurrentTab();
     this.setupEventListeners();
     this.updateStatus();
-    this.loadConfig();
+    this.loadSettings();
   }
 
   async getCurrentTab() {
@@ -18,6 +19,7 @@ class PopupManager {
   }
 
   setupEventListeners() {
+    // 开始/停止抓取
     document.getElementById('startCrawlBtn').addEventListener('click', () => {
       this.startCrawling();
     });
@@ -26,195 +28,140 @@ class PopupManager {
       this.stopCrawling();
     });
 
-    document.getElementById('syncBtn').addEventListener('click', () => {
-      this.syncToFeishu();
+    // 导出数据
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      this.showExportOptions();
     });
 
+    // 清空数据
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      this.clearData();
+    });
+
+    // 查看数据
     document.getElementById('viewDataBtn').addEventListener('click', () => {
       this.viewData();
     });
 
+    // 设置
     document.getElementById('settingsBtn').addEventListener('click', () => {
       this.openSettings();
     });
 
-    document.getElementById('helpBtn').addEventListener('click', () => {
-      this.openHelp();
+    // 设置开关
+    document.getElementById('autoExportToggle').addEventListener('change', (e) => {
+      this.updateSetting('autoExport', e.target.checked);
     });
 
-    // 监听来自background的消息
+    document.getElementById('includeImagesToggle').addEventListener('change', (e) => {
+      this.updateSetting('includeImages', e.target.checked);
+    });
+
+    // 监听来自 background 的消息
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-      if (request.action === 'statusUpdate') {
-        this.updateStatus();
-      } else if (request.action === 'dataUpdate') {
-        // 收到数据更新通知
-        console.log('收到数据更新通知');
-        this.updateStatus();
-      }
-    });
-
-    // 监听存储变化
-    chrome.storage.onChanged.addListener((changes, namespace) => {
-      if (changes.crawledData) {
-        console.log('检测到本地数据变化');
+      if (request.action === 'dataUpdate') {
         this.updateStatus();
       }
     });
   }
 
   async startCrawling() {
-    console.log('=== 开始抓取流程 ===');
-    console.log('当前标签页:', this.currentTab);
-
-    if (!this.currentTab) {
-      console.error('没有获取到当前标签页');
-      this.showMessage('无法获取当前页面信息', 'error');
+    if (!this.currentTab || !this.currentTab.url.includes('xiaohongshu.com')) {
+      this.showMessage('请在小红书页面使用此功能', 'error');
       return;
     }
 
-    if (!this.currentTab.url.includes('xiaohongshu.com')) {
-      console.error('当前不是小红书页面:', this.currentTab.url);
-      this.showMessage('请先访问小红书页面', 'error');
-      return;
-    }
+    this.isCrawling = true;
+    this.updateUI();
 
-    try {
-      console.log('准备向content script发送消息...');
-      this.isCrawling = true;
-      this.updateCrawlButtons();
-
-      // 先测试content script是否响应
-      try {
-        const testResponse = await chrome.tabs.sendMessage(this.currentTab.id, {
-          action: 'ping'
-        });
-        console.log('Content script 响应测试:', testResponse);
-      } catch (pingError) {
-        console.warn('Content script ping测试失败，可能未加载:', pingError);
+    // 向 content script 发送开始抓取的消息
+    chrome.tabs.sendMessage(this.currentTab.id, {
+      action: 'startCrawl'
+    }, (response) => {
+      if (chrome.runtime.lastError) {
+        this.showMessage('无法启动抓取，请刷新页面后重试', 'error');
+        this.isCrawling = false;
+        this.updateUI();
+      } else {
+        this.showMessage('开始抓取数据...', 'info');
       }
-
-      // 向content script发送开始抓取消息
-      const response = await chrome.tabs.sendMessage(this.currentTab.id, {
-        action: 'startCrawl'
-      });
-      console.log('Content script 响应:', response);
-
-      this.showMessage('开始抓取数据...', 'info');
-    } catch (error) {
-      console.error('启动抓取失败:', error);
-      console.error('错误详情:', {
-        message: error.message,
-        stack: error.stack
-      });
-
-      // 提供更具体的错误信息
-      let errorMessage = '启动抓取失败';
-      if (error.message.includes('Could not establish connection')) {
-        errorMessage = '无法连接到页面，请刷新页面后重试';
-      } else if (error.message.includes('The message port closed')) {
-        errorMessage = '页面脚本未响应，请重新加载扩展';
-      }
-
-      this.showMessage(errorMessage, 'error');
-      this.isCrawling = false;
-      this.updateCrawlButtons();
-    }
+    });
   }
 
-  async stopCrawling() {
-    try {
-      this.isCrawling = false;
-      this.updateCrawlButtons();
+  stopCrawling() {
+    this.isCrawling = false;
+    this.updateUI();
 
-      // 向content script发送停止抓取消息
-      await chrome.tabs.sendMessage(this.currentTab.id, {
+    // 向 content script 发送停止抓取的消息
+    if (this.currentTab) {
+      chrome.tabs.sendMessage(this.currentTab.id, {
         action: 'stopCrawl'
       });
+    }
 
-      this.showMessage('抓取已停止', 'info');
-    } catch (error) {
-      console.error('停止抓取失败:', error);
-      this.showMessage('停止抓取失败', 'error');
+    this.showMessage('已停止抓取', 'info');
+  }
+
+  showExportOptions() {
+    const exportOptions = document.getElementById('exportOptions');
+    exportOptions.classList.toggle('hidden');
+
+    // 如果没有数据，显示提示
+    if (this.dataCount === 0) {
+      this.showMessage('暂无数据可导出', 'warning');
     }
   }
 
-  async syncToFeishu() {
-    const config = await this.getConfig();
-    if (!config.feishuConfigured) {
-      this.showMessage('请先配置飞书表格链接', 'error');
-      this.openSettings();
-      return;
-    }
-
-    const data = await this.getLocalData();
-    if (data.length === 0) {
-      this.showMessage('没有数据需要同步', 'warning');
+  async exportData(format) {
+    if (this.dataCount === 0) {
+      this.showMessage('暂无数据可导出', 'warning');
       return;
     }
 
     try {
-      this.showProgress();
-      this.updateProgress(0, '正在同步数据...');
-
-      const syncStatus = await this.getSyncStatus();
-      const unsyncedData = data.filter(item => {
-        return !syncStatus[item.id] || syncStatus[item.id] !== 'synced';
+      const response = await chrome.runtime.sendMessage({
+        action: 'exportToExcel'
       });
 
-      if (unsyncedData.length === 0) {
-        this.hideProgress();
-        this.showMessage('所有数据已同步', 'info');
-        return;
+      if (response && response.success) {
+        this.showMessage(`数据导出成功 (${format.toUpperCase()} 格式)`, 'success');
+      } else {
+        this.showMessage('导出失败，请重试', 'error');
       }
-
-      // 分批同步数据
-      const batchSize = 5; // 减少批量大小以提高成功率
-      const totalBatches = Math.ceil(unsyncedData.length / batchSize);
-
-      for (let i = 0; i < totalBatches; i++) {
-        const batch = unsyncedData.slice(i * batchSize, (i + 1) * batchSize);
-        const progress = Math.round(((i + 1) / totalBatches) * 100);
-
-        this.updateProgress(progress, `同步中... ${i + 1}/${totalBatches}`);
-
-        try {
-          const results = await chrome.runtime.sendMessage({
-            action: 'saveToFeishu',
-            data: batch,
-            config: config
-          });
-
-          // 检查同步结果
-          const successCount = results.filter(r => r.success).length;
-          const failCount = results.filter(r => !r.success).length;
-
-          if (failCount > 0) {
-            console.warn(`批次 ${i + 1} 有 ${failCount} 条数据同步失败`);
-          }
-
-        } catch (batchError) {
-          console.error(`批次 ${i + 1} 同步失败:`, batchError);
-        }
-
-        // 添加延迟避免请求过于频繁
-        await this.delay(2000); // 增加延迟时间
-      }
-
-      this.hideProgress();
-      this.showMessage(`数据同步完成，请查看飞书表格确认结果`, 'success');
-      this.updateStatus();
-
     } catch (error) {
-      console.error('同步失败:', error);
-      this.hideProgress();
-      this.showMessage('同步失败: ' + error.message, 'error');
+      this.showMessage('导出失败: ' + error.message, 'error');
+    }
+
+    // 隐藏导出选项
+    document.getElementById('exportOptions').classList.add('hidden');
+  }
+
+  async clearData() {
+    if (this.dataCount === 0) {
+      this.showMessage('暂无数据需要清空', 'info');
+      return;
+    }
+
+    if (confirm('确定要清空所有抓取的数据吗？此操作不可恢复。')) {
+      try {
+        const response = await chrome.runtime.sendMessage({
+          action: 'clearData'
+        });
+
+        if (response && response.success) {
+          this.dataCount = 0;
+          this.updateStatus();
+          this.showMessage('数据已清空', 'success');
+        }
+      } catch (error) {
+        this.showMessage('清空失败: ' + error.message, 'error');
+      }
     }
   }
 
   viewData() {
-    // 打开数据查看页面
-    chrome.tabs.create({
-      url: chrome.runtime.getURL('src/data-viewer.html')
+    chrome.runtime.sendMessage({
+      action: 'openDataViewer'
     });
   }
 
@@ -222,46 +169,27 @@ class PopupManager {
     chrome.runtime.openOptionsPage();
   }
 
-  openHelp() {
-    chrome.tabs.create({
-      url: 'https://github.com/your-repo/xhs-feishu-crawler#readme'
-    });
-  }
-
   async updateStatus() {
+    // 获取数据数量
     try {
-      const data = await this.getLocalData();
-      const syncStatus = await this.getSyncStatus();
+      const response = await chrome.runtime.sendMessage({
+        action: 'getAllData'
+      });
 
-      const localCount = data.length;
-      const syncedCount = Object.values(syncStatus).filter(status => status === 'synced').length;
-
-      document.getElementById('localDataCount').textContent = localCount;
-      document.getElementById('syncedDataCount').textContent = syncedCount;
-      document.getElementById('crawlStatus').textContent = this.isCrawling ? '抓取中' : '停止';
-
-      const config = await this.getConfig();
-      this.updateConnectionStatus(config.feishuConfigured);
-
+      if (response && response.success) {
+        this.dataCount = response.data.length;
+        document.getElementById('localDataCount').textContent = `${this.dataCount} 条`;
+      }
     } catch (error) {
-      console.error('更新状态失败:', error);
+      console.error('获取数据失败:', error);
     }
+
+    // 更新抓取状态
+    document.getElementById('crawlStatus').textContent =
+      this.isCrawling ? '抓取中...' : '未开始';
   }
 
-  updateConnectionStatus(connected) {
-    const statusIndicator = document.getElementById('connectionStatus');
-    const connectionText = document.getElementById('connectionText');
-
-    if (connected) {
-      statusIndicator.className = 'status-indicator status-connected';
-      connectionText.textContent = '已连接';
-    } else {
-      statusIndicator.className = 'status-indicator status-disconnected';
-      connectionText.textContent = '未配置';
-    }
-  }
-
-  updateCrawlButtons() {
+  updateUI() {
     const startBtn = document.getElementById('startCrawlBtn');
     const stopBtn = document.getElementById('stopCrawlBtn');
 
@@ -274,111 +202,91 @@ class PopupManager {
     }
   }
 
-  showProgress() {
-    document.getElementById('progressSection').classList.remove('hidden');
+  async loadSettings() {
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: 'getSettings'
+      });
+
+      if (response && response.success) {
+        const settings = response.settings;
+        document.getElementById('autoExportToggle').checked = settings.autoExport || false;
+        document.getElementById('includeImagesToggle').checked =
+          settings.includeImages !== false; // 默认包含图片
+      }
+    } catch (error) {
+      console.error('加载设置失败:', error);
+    }
   }
 
-  hideProgress() {
-    document.getElementById('progressSection').classList.add('hidden');
-  }
-
-  updateProgress(percentage, text) {
-    const progressFill = document.getElementById('progressFill');
-    const progressText = document.getElementById('progressText');
-
-    progressFill.style.width = `${percentage}%`;
-    progressText.textContent = text;
+  async updateSetting(key, value) {
+    try {
+      await chrome.runtime.sendMessage({
+        action: 'updateSettings',
+        settings: { [key]: value }
+      });
+    } catch (error) {
+      console.error('更新设置失败:', error);
+    }
   }
 
   showMessage(message, type = 'info') {
     // 创建消息提示
-    const messageDiv = document.createElement('div');
-    messageDiv.style.cssText = `
+    const messageEl = document.createElement('div');
+    messageEl.textContent = message;
+    messageEl.style.cssText = `
       position: fixed;
-      top: 10px;
+      top: 20px;
       left: 50%;
       transform: translateX(-50%);
       padding: 10px 20px;
       border-radius: 4px;
       color: white;
       font-size: 14px;
-      z-index: 10000;
-      transition: opacity 0.3s;
+      z-index: 1000;
+      animation: slideDown 0.3s ease;
+      background-color: ${type === 'error' ? '#f44336' :
+                         type === 'success' ? '#4caf50' :
+                         type === 'warning' ? '#ff9800' : '#2196f3'};
     `;
 
-    switch (type) {
-      case 'success':
-        messageDiv.style.backgroundColor = '#52c41a';
-        break;
-      case 'error':
-        messageDiv.style.backgroundColor = '#ff4d4f';
-        break;
-      case 'warning':
-        messageDiv.style.backgroundColor = '#faad14';
-        break;
-      default:
-        messageDiv.style.backgroundColor = '#1890ff';
-    }
+    document.body.appendChild(messageEl);
 
-    messageDiv.textContent = message;
-    document.body.appendChild(messageDiv);
-
+    // 3秒后自动移除
     setTimeout(() => {
-      messageDiv.style.opacity = '0';
-      setTimeout(() => {
-        document.body.removeChild(messageDiv);
-      }, 300);
+      messageEl.remove();
     }, 3000);
-  }
-
-  async getLocalData() {
-    return new Promise((resolve) => {
-      chrome.storage.local.get(['crawledData'], (result) => {
-        resolve(result.crawledData || []);
-      });
-    });
-  }
-
-  async getSyncStatus() {
-    return new Promise((resolve) => {
-      chrome.storage.local.get(['syncStatus'], (result) => {
-        const syncStatus = result.syncStatus || {};
-        const statusMap = {};
-        Object.keys(syncStatus).forEach(key => {
-          statusMap[key] = syncStatus[key].status;
-        });
-        resolve(statusMap);
-      });
-    });
-  }
-
-  async getConfig() {
-    return new Promise((resolve) => {
-      chrome.storage.local.get([
-        'feishuTableUrl',
-        'autoSync',
-        'feishuConfigured'
-      ], (result) => {
-        resolve({
-          feishuTableUrl: result.feishuTableUrl || '',
-          autoSync: result.autoSync || false,
-          feishuConfigured: result.feishuConfigured || false
-        });
-      });
-    });
-  }
-
-  async loadConfig() {
-    const config = await this.getConfig();
-    this.updateConnectionStatus(config.feishuConfigured);
-  }
-
-  delay(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
   }
 }
 
-// 初始化popup管理器
-document.addEventListener('DOMContentLoaded', () => {
-  new PopupManager();
-});
+// 导出函数供HTML调用
+function exportExcel() {
+  popupManager.exportData('excel');
+}
+
+function exportCSV() {
+  popupManager.exportData('csv');
+}
+
+function exportJSON() {
+  popupManager.exportData('json');
+}
+
+// 添加动画样式
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+`;
+document.head.appendChild(style);
+
+// 初始化
+const popupManager = new PopupManager();

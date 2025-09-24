@@ -71,6 +71,18 @@ class XHSDataCrawler {
     } else {
       console.error('未找到查看数据按钮');
     }
+
+    // 导出数据按钮
+    const exportDataBtn = document.getElementById('exportDataBtn');
+    if (exportDataBtn) {
+      exportDataBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        console.log('导出数据按钮被点击');
+        this.exportData();
+      });
+      console.log('导出数据按钮事件已绑定');
+    }
   }
 
   // 开始抓取
@@ -272,6 +284,12 @@ class XHSDataCrawler {
 
         // 保存数据
         this.crawledData.push(completeData);
+
+        // 发送到 background script
+        chrome.runtime.sendMessage({
+          action: 'saveData',
+          data: completeData
+        });
 
         // 更新状态
         noteInfo.status = 'processed';
@@ -594,29 +612,29 @@ class XHSDataCrawler {
     return div.innerHTML;
   }
 
-  // 同步到飞书
-  async syncToFeishu() {
+  // 导出数据到本地存储
+  async exportData() {
     if (this.crawledData.length === 0) {
-      this.addLog('没有数据可以同步', 'warning');
+      this.addLog('没有数据可以导出', 'warning');
       return;
     }
 
     try {
-      this.addLog(`准备同步 ${this.crawledData.length} 条数据...`, 'info');
+      this.addLog(`准备导出 ${this.crawledData.length} 条数据...`, 'info');
 
-      const response = await chrome.runtime.sendMessage({
-        action: 'saveToFeishu',
-        data: this.crawledData
-      });
+      // 发送到 background script 保存
+      for (const item of this.crawledData) {
+        await chrome.runtime.sendMessage({
+          action: 'saveData',
+          data: item
+        });
+      }
 
-      const successCount = response.filter(r => r.success).length;
-      const failCount = response.filter(r => !r.success).length;
-
-      this.addLog(`同步完成：成功 ${successCount} 条，失败 ${failCount} 条`, 'success');
+      this.addLog(`数据已保存到本地存储，请使用导出功能`, 'success');
 
     } catch (error) {
-      console.error('同步失败:', error);
-      this.addLog('同步失败: ' + error.message, 'error');
+      console.error('导出失败:', error);
+      this.addLog('导出失败: ' + error.message, 'error');
     }
   }
 
@@ -683,6 +701,9 @@ class XHSDataCrawler {
           <button class="xhs-action-btn secondary" id="stopBtn" style="display: none;">停止抓取</button>
           <button class="xhs-action-btn secondary" id="viewDataBtn" style="font-size: 14px; padding: 12px 20px;">
             <span style="font-size: 16px; margin-right: 4px;">📊</span>查看数据
+          </button>
+          <button class="xhs-action-btn success" id="exportDataBtn" style="font-size: 14px; padding: 12px 20px;">
+            <span style="font-size: 16px; margin-right: 4px;">📁</span>导出数据
           </button>
         </div>
 
@@ -1174,101 +1195,5 @@ try {
   console.error('抓取器初始化失败:', error);
 }
 
-// 添加消息监听器用于检测飞书表格字段
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === 'detectTableFields') {
-    // 检查当前页面是否是飞书页面
-    if (window.location.hostname.includes('feishu.cn')) {
-      try {
-        const fields = detectFeishuTableFields();
-        sendResponse({ fields: fields });
-      } catch (error) {
-        sendResponse({ fields: [], error: error.message });
-      }
-    } else {
-      sendResponse({ fields: [], error: '当前不是飞书页面' });
-    }
-    return true; // 保持消息通道开放
-  }
-});
 
-// 检测飞书表格字段的函数
-function detectFeishuTableFields() {
-  const fields = [];
-
-  try {
-    // 查找表格头部单元格
-    const headerCells = document.querySelectorAll([
-      '.bitable-header-cell',
-      '.sheet-header-cell',
-      '[data-field-name]',
-      '.field-name',
-      '.table-header-cell',
-      '[class*="header-cell"]',
-      'th[aria-label]'
-    ].join(', '));
-
-    headerCells.forEach(cell => {
-      const fieldName = cell.getAttribute('data-field-name') ||
-                       cell.getAttribute('title') ||
-                       cell.getAttribute('aria-label') ||
-                       cell.textContent.trim();
-
-      if (fieldName && !fields.some(f => f.name === fieldName)) {
-        // 推断字段类型
-        let fieldType = '文本';
-        const text = fieldName.toLowerCase();
-        const className = cell.className.toLowerCase();
-
-        if (text.includes('时间') || text.includes('日期') || text.includes('time') || text.includes('date')) {
-          fieldType = '日期';
-        } else if (text.includes('数量') || text.includes('数') || className.includes('number')) {
-          fieldType = '数字';
-        } else if (text.includes('链接') || text.includes('url') || text.includes('link')) {
-          fieldType = 'URL';
-        } else if (text.includes('图片') || text.includes('image') || text.includes('附件')) {
-          fieldType = '附件';
-        } else if (text.includes('是') || text.includes('否') || className.includes('checkbox')) {
-          fieldType = '勾选';
-        }
-
-        fields.push({
-          name: fieldName,
-          type: fieldType,
-          required: className.includes('required') || cell.hasAttribute('required'),
-          description: `检测到的字段: ${fieldName}`
-        });
-      }
-    });
-
-    // 如果没有检测到，尝试其他选择器
-    if (fields.length === 0) {
-      // 查找可能的字段名称元素
-      const possibleFields = document.querySelectorAll([
-        '[class*="field"]',
-        '[class*="column"]',
-        '.column-title',
-        '.field-title'
-      ].join(', '));
-
-      possibleFields.forEach(elem => {
-        const text = elem.textContent.trim();
-        if (text && text.length < 50 && !fields.some(f => f.name === text)) {
-          fields.push({
-            name: text,
-            type: '文本',
-            required: false,
-            description: '从页面元素检测到的字段'
-          });
-        }
-      });
-    }
-
-    console.log('检测到的飞书表格字段:', fields);
-    return fields;
-  } catch (error) {
-    console.error('检测飞书表格字段失败:', error);
-    return [];
-  }
-}
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "小红书数据抓取到飞书",
+  "name": "小红书数据抓取工具",
   "version": "1.0.0",
-  "description": "从小红书抓取数据并同步到飞书多维表格的Chrome插件",
+  "description": "从小红书抓取数据并导出为Excel文件的Chrome扩展",
   "permissions": [
     "storage",
     "activeTab",
@@ -44,7 +44,7 @@
   "options_page": "src/options.html",
   "web_accessible_resources": [
     {
-      "resources": ["src/data-viewer.html", "src/data-viewer.js"],
+      "resources": ["src/data-viewer.html", "src/data-viewer.js", "src/export.html"],
       "matches": ["<all_urls>"]
     }
   ]
