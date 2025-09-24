@@ -44,7 +44,7 @@
   "options_page": "src/options.html",
   "web_accessible_resources": [
     {
-      "resources": ["src/data-viewer.html", "src/data-viewer.js", "src/export.html"],
+      "resources": ["src/data-viewer.html", "src/data-viewer.js", "src/export.html", "src/export-advanced.html", "src/export-advanced.js", "src/export-simple.html"],
       "matches": ["<all_urls>"]
     }
   ]

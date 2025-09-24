@@ -484,8 +484,7 @@ class DataViewer {
 
     // 上一页
     paginationHTML += `
-      <button class="page-btn" ${this.currentPage === 1 ? 'disabled' : ''}
-              onclick="dataViewer.goToPage(${this.currentPage - 1})">
+      <button class="page-btn" data-page="${this.currentPage - 1}" ${this.currentPage === 1 ? 'disabled' : ''}>
         上一页
       </button>
     `;
@@ -494,8 +493,7 @@ class DataViewer {
     for (let i = 1; i <= totalPages; i++) {
       if (i === 1 || i === totalPages || (i >= this.currentPage - 2 && i <= this.currentPage + 2)) {
         paginationHTML += `
-          <button class="page-btn ${i === this.currentPage ? 'active' : ''}"
-                  onclick="dataViewer.goToPage(${i})">
+          <button class="page-btn ${i === this.currentPage ? 'active' : ''}" data-page="${i}">
             ${i}
           </button>
         `;
@@ -506,13 +504,15 @@ class DataViewer {
 
     // 下一页
     paginationHTML += `
-      <button class="page-btn" ${this.currentPage === totalPages ? 'disabled' : ''}
-              onclick="dataViewer.goToPage(${this.currentPage + 1})">
+      <button class="page-btn" data-page="${this.currentPage + 1}" ${this.currentPage === totalPages ? 'disabled' : ''}>
         下一页
       </button>
     `;
 
     pagination.innerHTML = paginationHTML;
+
+    // 绑定分页事件
+    this.bindPaginationEvents();
   }
 
   goToPage(page) {
@@ -521,6 +521,18 @@ class DataViewer {
       this.currentPage = page;
       this.renderTable();
     }
+  }
+
+  bindPaginationEvents() {
+    // 绑定分页按钮事件
+    document.querySelectorAll('.page-btn').forEach(btn => {
+      if (!btn.disabled) {
+        btn.addEventListener('click', (e) => {
+          const page = parseInt(e.target.dataset.page);
+          this.goToPage(page);
+        });
+      }
+    });
   }
 
   bindRowEvents() {
