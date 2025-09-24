@@ -83,7 +83,7 @@
             </label>
         </div>
 
-        <button class="export-button" id="exportBtn" onclick="exportData()">
+        <button class="export-button" id="exportBtn" onclick="exportDataFunc()">
             开始导出
         </button>
 
@@ -94,7 +94,32 @@
         let exportData = null;
         let receivedFormat = 'excel';
 
-        // 监听来自 background 的消息
+        // 页面加载时获取数据
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // 从 chrome.storage 获取数据
+                const result = await chrome.storage.local.get('exportData');
+                exportData = result.exportData || [];
+
+                if (exportData.length > 0) {
+                    document.getElementById('infoText').textContent =
+                        `准备导出 ${exportData.length} 条数据`;
+
+                    // 自动开始导出
+                    setTimeout(() => {
+                        exportDataFunc();
+                    }, 500);
+                } else {
+                    document.getElementById('infoText').textContent = '没有找到要导出的数据';
+                    document.getElementById('exportBtn').disabled = true;
+                }
+            } catch (error) {
+                console.error('获取数据失败:', error);
+                document.getElementById('infoText').textContent = '获取数据失败，请重试';
+            }
+        });
+
+        // 监听来自 background 的消息（保留兼容性）
         chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             if (request.action === 'exportData') {
                 exportData = request.data;
@@ -104,12 +129,12 @@
                     `准备导出 ${exportData.length} 条数据`;
 
                 // 自动开始导出
-                exportData();
+                exportDataFunc();
             }
         });
 
         // 导出数据函数
-        function exportData() {
+        function exportDataFunc() {
             if (!exportData || exportData.length === 0) {
                 document.getElementById('status').innerHTML =
                     '<span class="error">没有数据可以导出</span>';

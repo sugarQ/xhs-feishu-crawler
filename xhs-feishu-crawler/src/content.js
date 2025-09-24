@@ -71,18 +71,6 @@ class XHSDataCrawler {
     } else {
       console.error('未找到查看数据按钮');
     }
-
-    // 导出数据按钮
-    const exportDataBtn = document.getElementById('exportDataBtn');
-    if (exportDataBtn) {
-      exportDataBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('导出数据按钮被点击');
-        this.exportData();
-      });
-      console.log('导出数据按钮事件已绑定');
-    }
   }
 
   // 开始抓取
@@ -701,9 +689,6 @@ class XHSDataCrawler {
           <button class="xhs-action-btn secondary" id="stopBtn" style="display: none;">停止抓取</button>
           <button class="xhs-action-btn secondary" id="viewDataBtn" style="font-size: 14px; padding: 12px 20px;">
             <span style="font-size: 16px; margin-right: 4px;">📊</span>查看数据
-          </button>
-          <button class="xhs-action-btn success" id="exportDataBtn" style="font-size: 14px; padding: 12px 20px;">
-            <span style="font-size: 16px; margin-right: 4px;">📁</span>导出数据
           </button>
         </div>
 

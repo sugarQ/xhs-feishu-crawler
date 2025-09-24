@@ -27,14 +27,8 @@ class DataViewer {
       this.loadData();
     });
 
-    document.getElementById('configBtn').addEventListener('click', () => {
-      this.openConfigModal();
-    });
-
-    document.getElementById('syncBtn').addEventListener('click', () => {
-      this.syncToFeishu();
-    });
-
+    
+    
     document.getElementById('exportBtn').addEventListener('click', () => {
       this.exportData();
     });
@@ -853,99 +847,6 @@ class DataViewer {
     }
   }
 
-  // 同步数据到飞书
-  async syncToFeishu() {
-    try {
-      if (this.data.length === 0) {
-        this.showError('没有数据可以同步');
-        return;
-      }
-
-      // 检查飞书配置
-      const config = await this.getFeishuConfig();
-      if (!config || !config.url) {
-        this.showError('请先配置飞书多维表格链接');
-        // 自动打开配置模态框
-        setTimeout(() => this.openConfigModal(), 1000);
-        return;
-      }
-
-      // 显示同步中提示
-      const syncBtn = document.getElementById('syncBtn');
-      const originalText = syncBtn.textContent;
-      syncBtn.textContent = '同步中...';
-      syncBtn.disabled = true;
-
-      // 使用过滤后的数据（如果有的话）
-      const dataToSync = this.filteredData.length > 0 ? this.filteredData : this.data;
-
-      console.log('准备同步数据:', {
-        count: dataToSync.length,
-        config: config,
-        sampleData: dataToSync[0]
-      });
-
-      // 发送消息给background script进行同步（包含配置）
-      const response = await chrome.runtime.sendMessage({
-        action: 'saveToFeishu',
-        data: dataToSync,
-        config: {
-          feishuTableUrl: config.url,  // 转换为后台脚本期望的格式
-          autoSync: true
-        }
-      });
-
-      if (response && response.success) {
-        // response.data 是结果数组
-        const results = response.data || [];
-        const successCount = results.filter(r => r.success).length;
-        const failCount = results.filter(r => !r.success).length;
-
-        if (failCount === 0) {
-          this.showSuccess(`同步完成：成功 ${successCount} 条`);
-        } else {
-          this.showWarning(`同步完成：成功 ${successCount} 条，失败 ${failCount} 条`);
-
-          // 如果有失败的记录，显示详细错误信息
-          if (response.results && response.results.length > 0) {
-            const failedRecords = response.results.filter(r => !r.success);
-            if (failedRecords.length > 0) {
-              console.group('失败的记录详情:');
-              failedRecords.forEach(record => {
-                console.error(`记录: ${record.recordTitle || record.id}`);
-                console.error(`错误: ${record.error}`);
-                if (record.errorDetails) {
-                  console.error('详细信息:', record.errorDetails);
-                }
-                console.error('---');
-              });
-              console.groupEnd();
-
-              // 在界面上显示第一个失败的错误详情
-              const firstFailed = failedRecords[0];
-              this.showDetailedError(
-                `同步失败详情 (${failedRecords.length}条记录失败)`,
-                `记录: ${firstFailed.recordTitle || firstFailed.id}\n错误: ${firstFailed.error}`,
-                firstFailed.errorDetails
-              );
-            }
-          }
-        }
-      } else {
-        console.error('同步响应错误:', response);
-        throw new Error(response?.error || '同步失败：后台服务响应异常');
-      }
-    } catch (error) {
-      console.error('同步失败:', error);
-      this.showError('同步失败: ' + error.message);
-    } finally {
-      // 恢复按钮状态
-      const syncBtn = document.getElementById('syncBtn');
-      syncBtn.textContent = '同步到飞书';
-      syncBtn.disabled = false;
-    }
-  }
-
   async exportData() {
     try {
       if (this.data.length === 0) {
@@ -953,26 +854,12 @@ class DataViewer {
         return;
       }
 
-      const exportData = {
-        exportTime: new Date().toISOString(),
-        totalCount: this.data.length,
-        data: this.data
-      };
+      // 保存数据到 chrome.storage
+      await chrome.storage.local.set({ 'exportData': this.data });
 
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-        type: 'application/json'
-      });
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `xhs-data-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      this.showSuccess(`成功导出 ${this.data.length} 条数据`);
+      // 打开导出页面
+      const exportUrl = chrome.runtime.getURL('src/export.html');
+      window.open(exportUrl, '_blank');
 
     } catch (error) {
       console.error('导出数据失败:', error);
